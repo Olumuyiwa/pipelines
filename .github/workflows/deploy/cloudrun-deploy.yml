@@ -1,0 +1,64 @@
+name: Deploy to Cloud Run
+
+on:
+  workflow_call:
+    inputs:
+      service_name:
+        required: true
+        type: string
+
+      image_name:
+        required: true
+        type: string
+
+      region:
+        required: false
+        type: string
+        default: "europe-west2"
+
+      environment:
+        required: false
+        type: string
+        default: "prod"
+
+    secrets:
+      GCP_PROJECT_ID:
+        required: true
+
+      GCP_SA_KEY:
+        required: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Authenticate to Google Cloud
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.GCP_SA_KEY }}
+
+      - name: Setup gcloud
+        uses: google-github-actions/setup-gcloud@v2
+
+      - name: Configure project
+        run: |
+          gcloud config set project ${{ secrets.GCP_PROJECT_ID }}
+
+      - name: Deploy to Cloud Run
+        run: |
+          gcloud run deploy ${{ inputs.service_name }} \
+            --image ${{ inputs.image_name }} \
+            --region ${{ inputs.region }} \
+            --platform managed \
+            --allow-unauthenticated \
+            --quiet
+
+      - name: Output Service URL
+        run: |
+          gcloud run services describe ${{ inputs.service_name }} \
+            --region ${{ inputs.region }} \
+            --format='value(status.url)'

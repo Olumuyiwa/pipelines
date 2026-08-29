@@ -1,0 +1,48 @@
+name: Kubernetes Deploy
+
+on:
+  workflow_call:
+    inputs:
+      namespace:
+        required: true
+        type: string
+
+      deployment_name:
+        required: true
+        type: string
+
+      image:
+        required: true
+        type: string
+
+      container_name:
+        required: true
+        type: string
+
+      kubeconfig_secret:
+        required: true
+        type: string
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up kubeconfig
+        run: |
+          mkdir -p ~/.kube
+          echo "${{ secrets[inputs.kubeconfig_secret] }}" > ~/.kube/config
+
+      - name: Update image in deployment
+        run: |
+          kubectl set image deployment/${{ inputs.deployment_name }} \
+            ${{ inputs.container_name }}=${{ inputs.image }} \
+            -n ${{ inputs.namespace }}
+
+      - name: Verify rollout
+        run: |
+          kubectl rollout status deployment/${{ inputs.deployment_name }} \
+            -n ${{ inputs.namespace }}

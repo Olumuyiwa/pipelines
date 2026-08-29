@@ -1,0 +1,21 @@
+name: Docker Build
+
+on:
+  workflow_call:
+    inputs:
+      image_name:
+        required: true
+        type: string
+
+jobs:
+  docker:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build Image
+        run: docker build -t ${{ inputs.image_name }} .
+
+      - name: Push
+        run: echo "push to registry"

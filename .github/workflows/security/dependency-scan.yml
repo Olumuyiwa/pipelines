@@ -1,0 +1,31 @@
+name: Dependency Security Scan
+
+on:
+  workflow_call:
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Run Trivy FS Scan
+        uses: aquasecurity/trivy-action@0.24.0
+        with:
+          scan-type: fs
+          format: table
+          exit-code: "1"
+          severity: CRITICAL,HIGH
+
+      - name: Node Audit (if package.json exists)
+        if: ${{ hashFiles('package.json') != '' }}
+        run: |
+          npm install
+          npm audit --audit-level=high || true
+
+      - name: Maven Dependency Check (if pom.xml exists)
+        if: ${{ hashFiles('pom.xml') != '' }}
+        run: |
+          mvn org.owasp:dependency-check-maven:check || true
